@@ -4,63 +4,59 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Models\UserProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
-    public function sendOTP(Request $request)
+    /**
+     * Register a new user
+     */
+    public function register(Request $request)
     {
         $request->validate([
-            'phone_number' => 'required|string|max:20',
-            'country_code' => 'required|string|max:5',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:6|confirmed',
         ]);
 
-        $otpCode = str_pad(rand(0, 999999), 6, '0', STR_PAD_LEFT);
+        $user = User::create([
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'is_active' => true,
+        ]);
 
-        $user = User::updateOrCreate(
-            [
-                'phone_number' => $request->phone_number,
-                'country_code' => $request->country_code,
-            ],
-            [
-                'otp_code' => $otpCode,
-            ]
-        );
+        $token = $user->createToken('auth_token')->plainTextToken;
 
-        // TODO: Implement actual SMS sending via Twilio, Nexmo, etc.
-        // For now, return OTP in response (ONLY FOR DEVELOPMENT)
-        
         return response()->json([
             'success' => true,
-            'message' => 'OTP sent successfully',
-            'otp' => $otpCode, // Remove in production
-        ]);
+            'message' => 'User registered successfully',
+            'token' => $token,
+            'user' => $user,
+            'has_profile' => $user->profile !== null,
+        ], 201);
     }
 
-    public function verifyOTP(Request $request)
+    /**
+     * Login with email & password
+     */
+    public function login(Request $request)
     {
         $request->validate([
-            'phone_number' => 'required|string|max:20',
-            'otp_code' => 'required|string|size:6',
+            'email' => 'required|email',
+            'password' => 'required|string',
         ]);
 
-        $user = User::where('phone_number', $request->phone_number)
-            ->where('otp_code', $request->otp_code)
-            ->first();
+        $user = User::where('email', $request->email)->first();
 
-        if (!$user) {
+        if (!$user || !Hash::check($request->password, $user->password)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Invalid OTP',
-            ], 400);
+                'message' => 'Invalid email or password',
+            ], 401);
         }
 
+        // Update last active
         $user->update([
-            'otp_verified_at' => now(),
-            'otp_code' => null,
             'last_active_at' => now(),
         ]);
 
@@ -68,23 +64,16 @@ class AuthController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'OTP verified successfully',
+            'message' => 'Login successful',
             'token' => $token,
             'user' => $user,
             'has_profile' => $user->profile !== null,
         ]);
     }
 
-    public function logout(Request $request)
-    {
-        $request->user()->currentAccessToken()->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Logged out successfully',
-        ]);
-    }
-
+    /**
+     * Get current authenticated user
+     */
     public function me(Request $request)
     {
         $user = $request->user()->load(['profile', 'photos', 'interests', 'filter', 'subscription']);
@@ -92,6 +81,19 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'data' => $user,
+        ]);
+    }
+
+    /**
+     * Logout
+     */
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Logged out successfully',
         ]);
     }
 }

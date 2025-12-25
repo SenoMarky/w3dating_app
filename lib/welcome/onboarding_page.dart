@@ -278,7 +278,7 @@ class OnboardingPage extends StatelessWidget {
                     elevation: 6,
                   ),
                   onPressed: () {
-                    Navigator.pushReplacementNamed(context, '/login');
+                    Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
                   },
                   child: Ink(
                     decoration: BoxDecoration(

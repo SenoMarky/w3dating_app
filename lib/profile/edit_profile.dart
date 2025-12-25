@@ -111,6 +111,17 @@ class _EditProfileState extends State<EditProfile> {
       });
       
       if (updateResponse['success'] == true) {
+        // Upload photos if any selected
+        final photosToUpload = _images.where((img) => img != null).cast<File>().toList();
+        if (photosToUpload.isNotEmpty) {
+          try {
+            await _apiService.uploadPhotos(photos: photosToUpload);
+          } catch (e) {
+            print('Photo upload error: $e');
+            // Don't fail the save if photo upload fails
+          }
+        }
+        
         // Update interests if any selected
         if (_selectedInterests.isNotEmpty && _allInterestsFromApi.isNotEmpty) {
           // Map interest names to IDs

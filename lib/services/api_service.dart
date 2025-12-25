@@ -15,6 +15,9 @@ class ApiService {
 
   String? _token;
   
+  // Public getter untuk token
+  String? get token => _token;
+  
   // Get token dari SharedPreferences
   Future<void> loadToken() async {
     final prefs = await SharedPreferences.getInstance();

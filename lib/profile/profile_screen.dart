@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:w3dating_app/template/bottom_navigation.dart';
+import 'package:w3dating_app/template/sidebar.dart';
 import 'package:w3dating_app/template/super_likes.dart';
 import 'package:w3dating_app/profile/setting_page.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -15,6 +15,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
 	final ApiService _apiService = ApiService();
+	final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 	bool _isLoading = true;
 	Map<String, dynamic>? _profileData;
 	double _completion = 0.0;
@@ -71,7 +72,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 			return Scaffold(
 				backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 				body: const Center(child: CircularProgressIndicator()),
-				bottomNavigationBar: AppBottomNavigation(currentIndex: 4),
 			);
 		}
 
@@ -92,15 +92,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
 		}
 
 		return Scaffold(
+			key: _scaffoldKey,
 			backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+			drawer: const SideBar(),
 			appBar: AppBar(
 				backgroundColor: Colors.transparent,
 				elevation: 0,
 				leading: Padding(
 					padding: const EdgeInsets.only(left: 24),
 					child: IconButton(
-						icon: const Icon(Icons.arrow_back_ios, size: 22),
-						onPressed: () => Navigator.pushReplacementNamed(context, '/home'),
+						icon: const Icon(Icons.menu, size: 22),
+						onPressed: () => _scaffoldKey.currentState?.openDrawer(),
 					),
 				),
 				title: const Text(
@@ -289,7 +291,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 																	},
 																),
 								_FeatureCard(title: 'My Boosts', icon: Icons.rocket_launch, onTap: () {}),
-								_FeatureCard(title: 'Subscriptions', icon: Icons.notifications_none, onTap: () => Navigator.pushNamed(context, '/profile/subscription')),
+								_FeatureCard(title: 'Subscriptions', icon: Icons.notifications_none, onTap: () => Navigator.pushNamed(context, '/subscription')),
 							],
 						),
 					),
@@ -355,7 +357,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 					)
 				],
 			),
-			bottomNavigationBar: AppBottomNavigation(currentIndex: 4),
 		);
 	}
 
@@ -387,7 +388,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 							padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
 							shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
 						),
-						onPressed: () => Navigator.pushNamed(context, '/profile/subscription'),
+						onPressed: () => Navigator.pushNamed(context, '/subscription'),
 						child: Text(buttonText),
 					),
 				],
@@ -453,4 +454,3 @@ class _ProgressRingPainter extends CustomPainter {
 	@override
 	bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-

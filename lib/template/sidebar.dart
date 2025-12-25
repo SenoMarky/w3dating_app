@@ -1,12 +1,54 @@
 import 'package:flutter/material.dart';
 import 'package:w3dating_app/main.dart';
+import 'package:w3dating_app/services/api_service.dart';
 
-class SideBar extends StatelessWidget {
+class SideBar extends StatefulWidget {
   const SideBar({Key? key}) : super(key: key);
+
+  @override
+  State<SideBar> createState() => _SideBarState();
+}
+
+class _SideBarState extends State<SideBar> {
+  Map<String, dynamic>? _userData;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      final apiService = ApiService();
+      final response = await apiService.getMe();
+      if (response['success'] == true && mounted) {
+        setState(() {
+          _userData = response['data'];
+        });
+      }
+    } catch (e) {
+      print('Error loading user data: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final userName = _userData?['profile']?['first_name'] ?? 'User';
+    final userEmail = _userData?['email'] ?? 'user@example.com';
+    
+    // Get profile photo safely
+    String? profilePhoto;
+    try {
+      final photos = _userData?['photos'];
+      if (photos is List && photos.isNotEmpty) {
+        profilePhoto = photos[0]['photo_url'];
+      }
+    } catch (e) {
+      profilePhoto = null;
+    }
+
     return Drawer(
       backgroundColor: scheme.surface,
       child: SafeArea(
@@ -16,53 +58,85 @@ class SideBar extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: GestureDetector(
-                onTap: () => Navigator.pushNamed(context, '/profile'),
+                onTap: () => Navigator.pop(context), // Just close drawer
                 child: Row(
                   children: [
                     // Profile image
                     Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      image: const DecorationImage(
-                        image: NetworkImage('https://i.pravatar.cc/150?img=1'),
-                        fit: BoxFit.cover,
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: scheme.primary, width: 2),
                       ),
-                      border: Border.all(color: scheme.primary, width: 2),
+                      child: ClipOval(
+                        child: profilePhoto != null
+                          ? Image.network(
+                              profilePhoto.startsWith('http')
+                                ? profilePhoto
+                                : 'http://10.0.2.2:8000$profilePhoto',
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  color: scheme.primary.withOpacity(0.1),
+                                  child: Icon(
+                                    Icons.person,
+                                    color: scheme.primary,
+                                  ),
+                                );
+                              },
+                              loadingBuilder: (context, child, loadingProgress) {
+                                if (loadingProgress == null) return child;
+                                return Container(
+                                  color: scheme.primary.withOpacity(0.1),
+                                  child: const CircularProgressIndicator.adaptive(),
+                                );
+                              },
+                            )
+                          : Container(
+                              color: scheme.primary.withOpacity(0.1),
+                              child: Icon(
+                                Icons.person,
+                                color: scheme.primary,
+                              ),
+                            ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  // Name and email
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'John Doe',
-                          style: TextStyle(
-                            color: scheme.onSurface,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
+                    const SizedBox(width: 12),
+                    // Name and email
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            userName,
+                            style: TextStyle(
+                              color: scheme.onSurface,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'example@gmail.com',
-                          style: TextStyle(
-                            color: scheme.primary,
-                            fontSize: 14,
+                          const SizedBox(height: 2),
+                          Text(
+                            userEmail,
+                            style: TextStyle(
+                              color: scheme.primary,
+                              fontSize: 14,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  // Menu button
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.menu, color: scheme.onSurface),
-                  ),
-                ],
+                    // Menu button
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: Icon(Icons.menu, color: scheme.onSurface),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -76,7 +150,7 @@ class SideBar extends StatelessWidget {
             _MenuItem(
               icon: Icons.favorite_border,
               label: 'W3Dating Package',
-              onTap: () => Navigator.pushNamed(context, '/profile/subscription'),
+              onTap: () => Navigator.pushNamed(context, '/subscription'),
             ),
             _MenuItem(
               icon: Icons.list_alt,
@@ -96,17 +170,29 @@ class SideBar extends StatelessWidget {
             _MenuItem(
               icon: Icons.settings_outlined,
               label: 'Settings',
-              onTap: () => Navigator.pushNamed(context, '/profile/setting'),
+              onTap: () => Navigator.pushNamed(context, '/setting'),
             ),
             _MenuItem(
               icon: Icons.person_outline,
               label: 'Profile',
-              onTap: () => Navigator.pushNamed(context, '/profile'),
+              onTap: () => Navigator.pop(context), // Just close drawer
             ),
             _MenuItem(
               icon: Icons.logout,
               label: 'Logout',
-              onTap: () => Navigator.pushReplacementNamed(context, '/onboarding'),
+              onTap: () async {
+                // Call logout API
+                try {
+                  final apiService = ApiService();
+                  await apiService.logout();
+                } catch (e) {
+                  print('Logout error: $e');
+                }
+                // Clear token and navigate to onboarding
+                if (context.mounted) {
+                  Navigator.of(context).pushNamedAndRemoveUntil('/onboarding', (route) => false);
+                }
+              },
             ),
             const Spacer(),
             // Dark mode toggle

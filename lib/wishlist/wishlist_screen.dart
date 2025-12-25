@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:w3dating_app/template/bottom_navigation.dart';
+import 'package:w3dating_app/template/sidebar.dart';
 import '../services/api_service.dart';
 import '../config/api_config.dart';
 
@@ -12,6 +12,7 @@ class WishlistScreen extends StatefulWidget {
 }
 
 class _WishlistScreenState extends State<WishlistScreen> {
+	final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 	final ApiService _apiService = ApiService();
 	List<Map<String, dynamic>> _likedProfiles = [];
 	bool _isLoading = true;
@@ -85,11 +86,13 @@ class _WishlistScreenState extends State<WishlistScreen> {
 	@override
 	Widget build(BuildContext context) {
 		return Scaffold(
+			key: _scaffoldKey,
 			backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+			drawer: const SideBar(),
 			appBar: AppBar(
 				backgroundColor: Colors.transparent,
 				elevation: 0,
-				leading: IconButton(icon: const Icon(Icons.arrow_back_ios), onPressed: () => Navigator.pushReplacementNamed(context, '/home')),
+				leading: IconButton(icon: const Icon(Icons.menu), onPressed: () => _scaffoldKey.currentState?.openDrawer()),
 				centerTitle: false,
 				title: const Text('People You Liked', style: TextStyle(fontWeight: FontWeight.bold)),
 				actions: [IconButton(onPressed: _loadLikedProfiles, icon: const Icon(Icons.refresh))],
@@ -234,7 +237,6 @@ class _WishlistScreenState extends State<WishlistScreen> {
 									);
 								},
 							),
-			bottomNavigationBar: AppBottomNavigation(currentIndex: 2),
 		);
 	}
 }

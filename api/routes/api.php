@@ -11,8 +11,8 @@ use App\Http\Controllers\Api\FilterController;
 use App\Http\Controllers\Api\SubscriptionController;
 
 // Public routes
-Route::post('/auth/send-otp', [AuthController::class, 'sendOTP']);
-Route::post('/auth/verify-otp', [AuthController::class, 'verifyOTP']);
+Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/login', [AuthController::class, 'login']);
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {

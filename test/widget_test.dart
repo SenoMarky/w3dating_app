@@ -8,12 +8,15 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:w3dating_app/main.dart';
+import 'package:w3dating_app/services/api_service.dart';
 
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-  // Build our app and trigger a frame. Use the app entrypoint widget.
-  await tester.pumpWidget(const W3DatingApp());
-  // Basic smoke check: onboarding contains a button labeled 'Find Someone'
-  expect(find.text('Find Someone'), findsOneWidget);
+    // Build our app and trigger a frame. Use the app entrypoint widget.
+    final apiService = ApiService();
+    await tester.pumpWidget(W3DatingApp(apiService: apiService));
+    // Basic smoke check: onboarding contains a button labeled 'Find Someone'
+    expect(find.text('Find Someone'), findsOneWidget);
   });
 }
+

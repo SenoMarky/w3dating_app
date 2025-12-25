@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:w3dating_app/template/bottom_navigation.dart';
+import 'package:w3dating_app/template/sidebar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../services/api_service.dart';
 import '../config/api_config.dart';
@@ -12,6 +12,7 @@ class ChatListPage extends StatefulWidget {
 }
 
 class _ChatListPageState extends State<ChatListPage> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ApiService _apiService = ApiService();
   bool _isLoading = true;
   List<Map<String, dynamic>> _chatList = [];
@@ -66,7 +67,9 @@ class _ChatListPageState extends State<ChatListPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      drawer: const SideBar(),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -75,8 +78,8 @@ class _ChatListPageState extends State<ChatListPage> {
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.white, size: 28),
-          onPressed: () => Navigator.pushReplacementNamed(context, '/home'),
+          icon: const Icon(Icons.menu, color: Colors.white, size: 28),
+          onPressed: () => Scaffold.of(context).openDrawer(),
         ),
       ),
       body: _isLoading
@@ -309,7 +312,6 @@ class _ChatListPageState extends State<ChatListPage> {
                 ),
               ],
             ),
-      bottomNavigationBar: AppBottomNavigation(currentIndex: 3),
     );
   }
 }

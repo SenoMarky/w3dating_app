@@ -1,5 +1,5 @@
 <?php
-// Login simulator - mendapatkan OTP token
+// Login simulator - generate authentication token
 require __DIR__ . '/vendor/autoload.php';
 
 $app = require_once __DIR__ . '/bootstrap/app.php';
@@ -20,7 +20,7 @@ $token = $user->createToken('login-token')->plainTextToken;
 
 echo "=== User Login Simulation ===\n";
 echo "User ID: " . $user->id . "\n";
-echo "Phone: " . $user->phone_number . "\n";
+echo "Email: " . $user->email . "\n";
 echo "Token: " . $token . "\n\n";
 
 // Save token to file for use in Flutter

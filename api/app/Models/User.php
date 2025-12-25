@@ -12,20 +12,19 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
+        'email',
+        'password',
         'phone_number',
         'country_code',
-        'otp_code',
-        'otp_verified_at',
         'is_active',
         'last_active_at',
     ];
 
     protected $hidden = [
-        'otp_code',
+        'password',
     ];
 
     protected $casts = [
-        'otp_verified_at' => 'datetime',
         'last_active_at' => 'datetime',
         'is_active' => 'boolean',
     ];

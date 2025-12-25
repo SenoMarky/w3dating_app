@@ -13,8 +13,8 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->enum('plan_type', ['plus', 'gold', 'platinum'])->default('plus');
             $table->enum('status', ['active', 'expired', 'cancelled'])->default('active');
-            $table->timestamp('started_at');
-            $table->timestamp('expires_at');
+            $table->timestamp('started_at')->useCurrent();
+            $table->timestamp('expires_at')->nullable();
             $table->decimal('amount', 10, 2);
             $table->string('currency', 3)->default('USD');
             $table->timestamps();

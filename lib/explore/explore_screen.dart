@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:w3dating_app/template/bottom_navigation.dart';
+import 'package:w3dating_app/template/sidebar.dart';
 
 class ExploreScreen extends StatefulWidget {
 	const ExploreScreen({Key? key}) : super(key: key);
@@ -9,6 +9,7 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
+	final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 	final List<Map<String, String>> _cards = [
 		{
 			'image': 'https://images.pexels.com/photos/1190295/pexels-photo-1190295.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=750&w=1260',
@@ -29,13 +30,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
         // background color now from Theme.scaffoldBackgroundColor
 
 		return Scaffold(
+			key: _scaffoldKey,
 			backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+			drawer: const SideBar(),
 			appBar: AppBar(
 				backgroundColor: Colors.transparent,
 				elevation: 0,
 				leading: IconButton(
-					icon: const Icon(Icons.arrow_back_ios),
-					onPressed: () => Navigator.pushReplacementNamed(context, '/home'),
+					icon: const Icon(Icons.menu),
+					onPressed: () => _scaffoldKey.currentState?.openDrawer(),
 				),
 				centerTitle: true,
 				title: const Text('Explore', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -55,13 +58,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
 								cta: item['cta']!,
 							),
 						);
-				},
+					},
+				),
 			),
-		),
-		bottomNavigationBar: AppBottomNavigation(currentIndex: 1),
 		);
 	}
-}class _ExploreCard extends StatelessWidget {
+}
+
+class _ExploreCard extends StatelessWidget {
 	final String imageUrl;
 	final String title;
 	final String subtitle;

@@ -8,6 +8,7 @@ use App\Models\UserProfile;
 use App\Models\UserPhoto;
 use App\Models\UserFilter;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
@@ -16,8 +17,6 @@ class UserSeeder extends Seeder
         // Sample user data
         $users = [
             [
-                'phone_number' => '081234567890',
-                'country_code' => '+62',
                 'profile' => [
                     'first_name' => 'Sarah',
                     'birth_date' => '1998-05-15',
@@ -38,8 +37,6 @@ class UserSeeder extends Seeder
                 ],
             ],
             [
-                'phone_number' => '081234567891',
-                'country_code' => '+62',
                 'profile' => [
                     'first_name' => 'Amanda',
                     'birth_date' => '1995-08-22',
@@ -60,8 +57,6 @@ class UserSeeder extends Seeder
                 ],
             ],
             [
-                'phone_number' => '081234567892',
-                'country_code' => '+62',
                 'profile' => [
                     'first_name' => 'Jessica',
                     'birth_date' => '1997-03-10',
@@ -82,8 +77,6 @@ class UserSeeder extends Seeder
                 ],
             ],
             [
-                'phone_number' => '081234567893',
-                'country_code' => '+62',
                 'profile' => [
                     'first_name' => 'Alex',
                     'birth_date' => '1996-11-08',
@@ -104,8 +97,6 @@ class UserSeeder extends Seeder
                 ],
             ],
             [
-                'phone_number' => '081234567894',
-                'country_code' => '+62',
                 'profile' => [
                     'first_name' => 'Michael',
                     'birth_date' => '1999-01-20',
@@ -126,8 +117,6 @@ class UserSeeder extends Seeder
                 ],
             ],
             [
-                'phone_number' => '081234567895',
-                'country_code' => '+62',
                 'profile' => [
                     'first_name' => 'David',
                     'birth_date' => '1994-07-12',
@@ -148,8 +137,6 @@ class UserSeeder extends Seeder
                 ],
             ],
             [
-                'phone_number' => '081234567896',
-                'country_code' => '+62',
                 'profile' => [
                     'first_name' => 'Rachel',
                     'birth_date' => '1996-09-05',
@@ -170,8 +157,6 @@ class UserSeeder extends Seeder
                 ],
             ],
             [
-                'phone_number' => '081234567897',
-                'country_code' => '+62',
                 'profile' => [
                     'first_name' => 'Ryan',
                     'birth_date' => '1998-04-18',
@@ -192,8 +177,6 @@ class UserSeeder extends Seeder
                 ],
             ],
             [
-                'phone_number' => '081234567898',
-                'country_code' => '+62',
                 'profile' => [
                     'first_name' => 'Emma',
                     'birth_date' => '1997-12-25',
@@ -214,8 +197,6 @@ class UserSeeder extends Seeder
                 ],
             ],
             [
-                'phone_number' => '081234567899',
-                'country_code' => '+62',
                 'profile' => [
                     'first_name' => 'Kevin',
                     'birth_date' => '1995-06-30',
@@ -238,11 +219,11 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($users as $userData) {
-            // Create user
+            // Create user with email/password auth
             $user = User::create([
-                'phone_number' => $userData['phone_number'],
-                'country_code' => $userData['country_code'],
-                'otp_verified_at' => now(),
+                'email' => $userData['profile']['first_name'] . '@w3dating.test',
+                'password' => Hash::make('password123'),
+                'is_active' => true,
             ]);
 
             // Create profile

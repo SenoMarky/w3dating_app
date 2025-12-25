@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:w3dating_app/template/bottom_navigation.dart';
 import 'package:w3dating_app/template/sidebar.dart';
 import 'package:w3dating_app/home/match_screen_page.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -370,8 +369,6 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
       ),
-
-      bottomNavigationBar: AppBottomNavigation(currentIndex: 0),
     );
   }
 }
