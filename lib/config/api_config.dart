@@ -7,12 +7,8 @@ class ApiConfig {
   // Android Emulator
   static const String androidEmulatorUrl = 'http://10.0.2.2:8000/api';
   
-  // Production (ganti dengan domain/IP server production)
   static const String prodUrl = 'https://api.yourdomain.com/api';
   
-  // Current environment - GANTI INI
-  // Set to androidEmulator for local backend when testing on Android emulator.
-  // Switch to dev for desktop/web, or prod for production.
   static const Environment currentEnv = Environment.androidEmulator;
   
   // Get base URL based on environment

@@ -529,6 +529,7 @@ class _EditProfileState extends State<EditProfile> {
                 ],
               ),
             ),
+            const SizedBox(height: 15),
 
             // Removed extra Interest text field; using Interests + Primary Interest selector only
 

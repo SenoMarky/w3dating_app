@@ -155,15 +155,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
 									crossAxisAlignment: CrossAxisAlignment.center,
 									children: [
 										// Settings button
-										IconButton(
-											onPressed: () => Navigator.push(
-												context,
-												MaterialPageRoute(builder: (context) => const SettingPage()),
-											),
-											icon: CircleAvatar(
-												radius: MediaQuery.of(context).size.width < 400 ? 22 : 28,
-												backgroundColor: Colors.purple.shade800.withOpacity(0.3),
-												child: Icon(Icons.settings, color: Colors.white, size: MediaQuery.of(context).size.width < 400 ? 18 : 24),
+										SizedBox(
+											width: 56,
+											height: 56,
+											child: Material(
+												color: Colors.transparent,
+												child: InkWell(
+													onTap: () => Navigator.push(
+														context,
+														MaterialPageRoute(builder: (context) => const SettingPage()),
+													),
+													borderRadius: BorderRadius.circular(28),
+													child: CircleAvatar(
+														radius: 28,
+														backgroundColor: Colors.purple.shade800.withOpacity(0.3),
+														child: const Icon(Icons.settings, color: Colors.white, size: 24),
+													),
+												),
 											),
 										),
 
@@ -236,18 +244,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ],
                     ),
 										// Edit button
-										IconButton(
-											onPressed: () async {
-												final result = await Navigator.pushNamed(context, '/profile/edit');
-												if (result == true) {
-													// Reload profile if edit was successful
-													_loadProfile();
-												}
-											},
-											icon: CircleAvatar(
-												radius: MediaQuery.of(context).size.width < 400 ? 22 : 28,
-												backgroundColor: Colors.purple.shade800.withOpacity(0.3),
-												child: Icon(Icons.edit, color: Colors.white, size: MediaQuery.of(context).size.width < 400 ? 18 : 24),
+										SizedBox(
+											width: 56,
+											height: 56,
+											child: Material(
+												color: Colors.transparent,
+												child: InkWell(
+													onTap: () {
+														print('Edit Profile Button Tapped');
+														Navigator.pushNamed(context, '/edit_profile').then((result) {
+															if (result == true) {
+																_loadProfile();
+															}
+														}).catchError((error) {
+															print('Navigation Error: $error');
+															ScaffoldMessenger.of(context).showSnackBar(
+																SnackBar(content: Text('Navigation Error: $error')),
+															);
+														});
+													},
+													borderRadius: BorderRadius.circular(28),
+													child: CircleAvatar(
+														radius: 28,
+														backgroundColor: Colors.purple.shade800.withOpacity(0.3),
+														child: const Icon(Icons.edit, color: Colors.white, size: 24),
+													),
+												),
 											),
 										),
 									],
