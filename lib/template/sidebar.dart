@@ -153,21 +153,6 @@ class _SideBarState extends State<SideBar> {
               onTap: () => Navigator.pushNamed(context, '/subscription'),
             ),
             _MenuItem(
-              icon: Icons.list_alt,
-              label: 'Package List',
-              onTap: () {},
-            ),
-            _MenuItem(
-              icon: Icons.waving_hand_outlined,
-              label: 'Welcome',
-              onTap: () {},
-            ),
-            _MenuItem(
-              icon: Icons.grid_view,
-              label: 'Components',
-              onTap: () {},
-            ),
-            _MenuItem(
               icon: Icons.settings_outlined,
               label: 'Settings',
               onTap: () => Navigator.pushNamed(context, '/setting'),

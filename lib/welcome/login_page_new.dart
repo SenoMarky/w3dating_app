@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../services/api_service.dart';
+import '../providers/payment_provider.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -53,6 +55,11 @@ class _LoginPageState extends State<LoginPage> {
       if (response['success'] == true) {
         // Save token
         await _apiService.saveToken(response['token']);
+        
+        // Refresh subscription status
+        if (mounted) {
+          context.read<PaymentProvider>().refreshSubscriptionStatus();
+        }
         
         // Navigate based on profile
         if (response['has_profile'] == true) {

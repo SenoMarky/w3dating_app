@@ -267,47 +267,65 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 SizedBox(
                   width: double.infinity,
                   height: 48,
-                  child: ElevatedButton(
-                    onPressed: _isLoadingPayment
-                        ? null
-                        : () => _handlePayment(
-                              context,
-                              planName.toLowerCase(),
-                              price,
-                            ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      elevation: 6,
-                    ),
-                    child: Ink(
-                      decoration: BoxDecoration(
-                        gradient: gradient,
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: Center(
-                        child: _isLoadingPayment
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation(Colors.white),
+                  child: Consumer<PaymentProvider>(
+                    builder: (context, provider, _) {
+                      final hasActiveSubscription = provider.isPremium && provider.daysRemaining > 0;
+                      final isCurrentPlan = provider.subscriptionType == planName.toLowerCase();
+                      
+                      return ElevatedButton(
+                        onPressed: _isLoadingPayment || hasActiveSubscription
+                            ? null
+                            : () => _handlePayment(
+                                  context,
+                                  planName.toLowerCase(),
+                                  price,
                                 ),
-                              )
-                            : Text(
-                                'Subscribe Now',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                              ),
-                      ),
-                    ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          elevation: 6,
+                          disabledBackgroundColor: Colors.grey.shade300,
+                        ),
+                        child: Ink(
+                          decoration: BoxDecoration(
+                            gradient: hasActiveSubscription && isCurrentPlan 
+                              ? LinearGradient(
+                                  colors: [Colors.grey.shade400, Colors.grey.shade500],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                )
+                              : gradient,
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Center(
+                            child: _isLoadingPayment
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation(Colors.white),
+                                    ),
+                                  )
+                                : Text(
+                                    hasActiveSubscription && isCurrentPlan
+                                      ? 'Active (${provider.daysRemaining} days)'
+                                      : hasActiveSubscription
+                                      ? 'Upgrade After Current'
+                                      : 'Subscribe Now',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -523,6 +541,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
     setState(() => _isLoadingPayment = true);
 
     try {
+      // Check active subscription first
+      if (provider.isPremium && provider.daysRemaining > 0) {
+        setState(() => _isLoadingPayment = false);
+        _showSubscriptionActiveDialog(context, provider);
+        return;
+      }
+
       final paymentData = await provider.paymentService.createPayment(
         productType: productType,
         amount: amount,
@@ -551,20 +576,54 @@ class _PaymentScreenState extends State<PaymentScreen> {
         return;
       }
 
-      // After closing webview, check payment status
-      await Future.delayed(const Duration(seconds: 1));
-      final status = await provider.paymentService.getTransactionStatus(orderId);
+      // After closing webview, check payment status with retries
+      int retries = 0;
+      bool paymentSuccess = false;
+      const maxRetries = 5;
+      const delayBetweenRetries = Duration(seconds: 2);
 
-      if (mounted) {
+      while (retries < maxRetries && !paymentSuccess) {
+        await Future.delayed(delayBetweenRetries);
+        try {
+          final status = await provider.paymentService.getTransactionStatus(orderId);
+          
+          if (status['status'] == 'settlement') {
+            paymentSuccess = true;
+            
+            if (mounted) {
+              setState(() => _isLoadingPayment = false);
+              _showSuccessDialog(context, 'Payment Successful!');
+              
+              // Refresh subscription status and transaction history
+              await provider.refreshSubscriptionStatus();
+              await provider.fetchTransactionHistory();
+            }
+            break;
+          } else if (status['status'] != 'pending') {
+            // Payment failed or cancelled
+            break;
+          }
+        } catch (e) {
+          // Silent retry - don't show error yet
+        }
+        retries++;
+      }
+
+      // If still loading and payment not successful
+      if (mounted && !paymentSuccess && _isLoadingPayment) {
         setState(() => _isLoadingPayment = false);
-
-        if (status['status'] == 'settlement') {
-          _showSuccessDialog(context, 'Payment Successful!');
-          await provider.fetchTransactionHistory();
-        } else {
+        try {
+          final status = await provider.paymentService.getTransactionStatus(orderId);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Payment status: ${status['status']}'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        } catch (e) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Please check payment status'),
               backgroundColor: Colors.orange,
             ),
           );
@@ -573,10 +632,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoadingPayment = false);
+        final errorMessage = e.toString().contains('400')
+            ? 'You already have an active subscription. Please wait until it expires.'
+            : e.toString();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content: Text('Error: $errorMessage'),
             backgroundColor: Colors.red,
+            duration: const Duration(seconds: 4),
           ),
         );
       }
@@ -675,6 +738,97 @@ class _PaymentScreenState extends State<PaymentScreen> {
         }
       }
     });
+  }
+
+  void _showSubscriptionActiveDialog(BuildContext context, PaymentProvider provider) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 70,
+              height: 70,
+              decoration: BoxDecoration(
+                color: Colors.blue.shade100,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.verified,
+                color: Colors.blue.shade600,
+                size: 40,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Active Subscription',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            Column(
+              children: [
+                Text(
+                  'You have an active',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.blue.shade200),
+                  ),
+                  child: Text(
+                    '${provider.subscriptionType?.toUpperCase()} Plan',
+                    style: TextStyle(
+                      color: Colors.blue.shade700,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                Text(
+                  'Expires in ${provider.daysRemaining} days',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.grey.shade600,
+                      ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'You can upgrade to a better plan after your current subscription expires.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Colors.grey.shade600,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(
+              'Got it',
+              style: TextStyle(
+                color: Colors.blue.shade600,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

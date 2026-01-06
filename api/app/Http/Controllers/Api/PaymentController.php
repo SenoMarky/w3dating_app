@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -36,10 +37,17 @@ class PaymentController extends Controller
      */
     public function createPayment(Request $request)
     {
-        $request->validate([
-            'product_type' => 'required|in:plus,gold,platinum',
-            'amount' => 'required|integer|min:1000',
-        ]);
+        try {
+            $request->validate([
+                'product_type' => 'required|in:plus,gold,platinum',
+                'amount' => 'required|integer|min:1000',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Invalid request data',
+                'details' => $e->getMessage(),
+            ], 400);
+        }
 
         /** @var User $user */
         $user = Auth::user();
@@ -48,10 +56,20 @@ class PaymentController extends Controller
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
+        // Check if user already has active subscription
+        if ($user->is_premium && $user->subscription_expires_at && now() < $user->subscription_expires_at) {
+            return response()->json([
+                'error' => 'You already have an active subscription',
+                'subscription_type' => $user->subscription_type,
+                'expires_at' => $user->subscription_expires_at,
+                'days_remaining' => Carbon::now()->diffInDays($user->subscription_expires_at),
+            ], 400);
+        }
+
         // Create transaction record
         $transaction = Transaction::create([
             'user_id' => $user->id,
-            'order_id' => 'mid-' . now()->timestamp . '-' . $user->id,
+            'order_id' => 'mid-' . Carbon::now()->getTimestamp() . '-' . $user->id,
             'amount' => $request->amount,
             'product_type' => $request->product_type,
             'status' => 'pending',
@@ -98,7 +116,7 @@ class PaymentController extends Controller
             Log::error('Payment creation error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'error' => $e->getMessage(),
+                'error' => 'Failed to create payment: ' . $e->getMessage(),
             ], 400);
         }
     }
@@ -145,7 +163,7 @@ class PaymentController extends Controller
         // If settlement, unlock premium features for user
         if ($newStatus === 'settlement') {
             $user = $transaction->user;
-            $expireDate = now()->addDays($transaction->duration_days);
+            $expireDate = Carbon::now()->addDays($transaction->duration_days);
             
             $user->update([
                 'subscription_type' => $transaction->product_type,
@@ -197,12 +215,14 @@ class PaymentController extends Controller
                     // If settled, update user
                     if ($newStatus === 'settlement') {
                         $user = $transaction->user;
-                        $expireDate = now()->addDays($transaction->duration_days);
+                        $expireDate = Carbon::now()->addDays($transaction->duration_days);
                         $user->update([
                             'subscription_type' => $transaction->product_type,
                             'subscription_expires_at' => $expireDate,
                             'is_premium' => true,
                         ]);
+                        
+                        Log::info("Premium activated for user {$user->id} from getTransactionStatus: {$transaction->product_type} until {$expireDate}");
                     }
                 }
             } catch (\Exception $e) {

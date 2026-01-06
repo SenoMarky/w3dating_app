@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\FilterController;
 use App\Http\Controllers\Api\SubscriptionController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\EventController;
 
 // Public routes
 Route::post('/auth/register', [AuthController::class, 'register']);
@@ -66,6 +67,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/payment-history', [PaymentController::class, 'getTransactionHistory']);
     Route::post('/payment/{orderId}/cancel', [PaymentController::class, 'cancelTransaction']);
     Route::delete('/payment/{orderId}', [PaymentController::class, 'deleteTransaction']);
+
+    // Events/Explore
+    Route::get('/events', [EventController::class, 'index']);
+    Route::get('/events/{id}', [EventController::class, 'show']);
+    Route::post('/events', [EventController::class, 'store']);
+    Route::put('/events/{id}', [EventController::class, 'update']);
+    Route::delete('/events/{id}', [EventController::class, 'destroy']);
+    Route::post('/events/{id}/join', [EventController::class, 'join']);
+    Route::post('/events/{id}/unjoin', [EventController::class, 'unjoin']);
+    Route::get('/events/my/created', [EventController::class, 'myEvents']);
+    Route::get('/events/my/joined', [EventController::class, 'joinedEvents']);
 });
 
 // Public webhook route (must be outside middleware group)

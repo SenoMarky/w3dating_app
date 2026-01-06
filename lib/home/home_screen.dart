@@ -305,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: 'Filter',
             icon: const Icon(Icons.filter_list_outlined),
-            onPressed: () => Navigator.pushNamed(context, '/profile/filter'),
+            onPressed: () => Navigator.pushNamed(context, '/filter'),
           ),
         ],
       ),

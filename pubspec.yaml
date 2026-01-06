@@ -34,12 +34,17 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
-  image_picker: ^1.0.7
   
   # HTTP & API
   http: ^1.2.0
   shared_preferences: ^2.2.2
   dio: ^5.4.0
+  
+  # Image & Media
+  image_picker: ^1.0.7
+  
+  # Date & Time Formatting
+  intl: ^0.19.0
   
   # Payment Gateway & WebView
   webview_flutter: ^4.8.0

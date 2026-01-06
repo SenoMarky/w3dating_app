@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:w3dating_app/template/sidebar.dart';
 import 'package:w3dating_app/template/super_likes.dart';
 import 'package:w3dating_app/profile/setting_page.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../services/api_service.dart';
 import '../config/api_config.dart';
+import '../providers/payment_provider.dart';
 
 class ProfileScreen extends StatefulWidget {
 	const ProfileScreen({Key? key}) : super(key: key);
@@ -26,6 +28,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
 	void initState() {
 		super.initState();
 		_loadProfile();
+		// Refresh subscription status when profile loads
+		WidgetsBinding.instance.addPostFrameCallback((_) async {
+			if (mounted) {
+				final paymentProvider = Provider.of<PaymentProvider>(context, listen: false);
+				await paymentProvider.refreshSubscriptionStatus();
+				print('[Profile] Subscription refreshed - isPremium: ${paymentProvider.isPremium}, days: ${paymentProvider.daysRemaining}');
+			}
+		});
+	}
+
+	@override
+	void didChangeDependencies() {
+		super.didChangeDependencies();
+		// Refresh subscription status every time profile screen comes to foreground
+		WidgetsBinding.instance.addPostFrameCallback((_) async {
+			if (mounted) {
+				final paymentProvider = Provider.of<PaymentProvider>(context, listen: false);
+				await paymentProvider.refreshSubscriptionStatus();
+				print('[Profile] Subscription refreshed on didChangeDependencies');
+			}
+		});
 	}
 
 	Future<void> _loadProfile() async {
@@ -117,7 +140,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 						padding: const EdgeInsets.only(right: 20),
 						child: InkWell(
 							borderRadius: BorderRadius.circular(12),
-							onTap: () => Navigator.pushNamed(context, '/profile/filter'),
+							onTap: () => Navigator.pushNamed(context, '/filter'),
 							child: Container(
 								width: 44,
 								height: 44,
@@ -297,86 +320,141 @@ class _ProfileScreenState extends State<ProfileScreen> {
 							horizontal: MediaQuery.of(context).size.width < 400 ? 8 : 12, 
 							vertical: 14
 						),
-						child: Row(
-							mainAxisAlignment: MainAxisAlignment.spaceBetween,
-							children: [
-																_FeatureCard(
-																	title: '0 Super Likes',
-																	icon: Icons.star_border,
-																	onTap: () {
-																		showModalBottomSheet(
-																			context: context,
-																			backgroundColor: Colors.transparent,
-																			isScrollControlled: true,
-																			builder: (_) => const SuperLikesSheet(),
-																		);
-																	},
-																),
-								_FeatureCard(title: 'My Boosts', icon: Icons.rocket_launch, onTap: () {}),
-								_FeatureCard(title: 'Subscriptions', icon: Icons.notifications_none, onTap: () => Navigator.pushNamed(context, '/subscription')),
-							],
+						child: Consumer<PaymentProvider>(
+							builder: (context, paymentProvider, _) {
+								print('=== PROFILE BADGE DEBUG ===');
+								print('isPremium: ${paymentProvider.isPremium}');
+								print('daysRemaining: ${paymentProvider.daysRemaining}');
+								print('subscriptionType: ${paymentProvider.subscriptionType}');
+								return Row(
+									mainAxisAlignment: MainAxisAlignment.spaceBetween,
+									children: [
+										_FeatureCard(
+											title: '0 Super Likes',
+											icon: Icons.star_border,
+											onTap: () {
+												showModalBottomSheet(
+													context: context,
+													backgroundColor: Colors.transparent,
+													isScrollControlled: true,
+													builder: (_) => const SuperLikesSheet(),
+												);
+											},
+										),
+										// My Boosts with subscription badge
+										Stack(
+											clipBehavior: Clip.none,
+											children: [
+												_FeatureCard(title: 'My Boosts', icon: Icons.rocket_launch, onTap: () {}),
+												// Subscription badge
+												if (paymentProvider.isPremium && paymentProvider.daysRemaining > 0)
+													Positioned(
+														right: -8,
+														top: -8,
+														child: _SubscriptionBadge(
+															subscriptionType: paymentProvider.subscriptionType ?? 'Plus',
+															daysRemaining: paymentProvider.daysRemaining,
+														),
+													),
+											],
+										),
+										// Subscriptions - show badge or button based on active subscription
+										Stack(
+											clipBehavior: Clip.none,
+											children: [
+												_FeatureCard(
+													title: paymentProvider.isPremium && paymentProvider.daysRemaining > 0 ? 'Active Plan' : 'Subscriptions',
+													icon: Icons.notifications_none,
+													onTap: paymentProvider.isPremium && paymentProvider.daysRemaining > 0
+														? null
+														: () => Navigator.pushNamed(context, '/subscription'),
+												),
+												// Show active subscription badge
+												if (paymentProvider.isPremium && paymentProvider.daysRemaining > 0)
+													Positioned(
+														right: -8,
+														top: -8,
+														child: _SubscriptionBadge(
+															subscriptionType: paymentProvider.subscriptionType ?? 'Plus',
+															daysRemaining: paymentProvider.daysRemaining,
+														),
+													),
+											],
+										),
+									],
+								);
+							},
 						),
 					),
 
 					// Get Dating Plus section with PageView
-					Expanded(
-						child: Container(
-							width: double.infinity,
-							color: const Color(0xFF1B1C23),
-							padding: const EdgeInsets.symmetric(vertical: 24),
-							child: Column(
-								crossAxisAlignment: CrossAxisAlignment.center,
-								children: [
-									Expanded(
-										child: PageView(
-											controller: _pageController,
-											onPageChanged: (index) {
-												setState(() {
-													_currentPage = index;
-												});
-											},
-											children: [
-												_buildSubscriptionPage(
-													title: 'Get Dating Plus',
-													buttonText: 'Get Dating Plus',
-													buttonColor: theme.primaryColor,
-													context: context,
+					Consumer<PaymentProvider>(
+						builder: (context, paymentProvider, _) {
+							// Hide section if user has active subscription
+							if (paymentProvider.isPremium && paymentProvider.daysRemaining > 0) {
+								return const SizedBox.shrink();
+							}
+							
+							return Expanded(
+								child: Container(
+									width: double.infinity,
+									color: const Color(0xFF1B1C23),
+									padding: const EdgeInsets.symmetric(vertical: 24),
+									child: Column(
+										crossAxisAlignment: CrossAxisAlignment.center,
+										children: [
+											Expanded(
+												child: PageView(
+													controller: _pageController,
+													onPageChanged: (index) {
+														setState(() {
+															_currentPage = index;
+														});
+													},
+													children: [
+														_buildSubscriptionPage(
+															title: 'Get Dating Plus',
+															buttonText: 'Get Dating Plus',
+															buttonColor: theme.primaryColor,
+															context: context,
+														),
+														_buildSubscriptionPage(
+															title: 'Get Dating Gold',
+															buttonText: 'Get Dating Gold',
+															buttonColor: theme.primaryColor,
+															context: context,
+														),
+														_buildSubscriptionPage(
+															title: 'Get Dating Platinum',
+															buttonText: 'Get Dating Platinum',
+															buttonColor: theme.primaryColor,
+															context: context,
+														),
+													],
 												),
-												_buildSubscriptionPage(
-													title: 'Get Dating Gold',
-													buttonText: 'Get Dating Gold',
-													buttonColor: theme.primaryColor,
-													context: context,
-												),
-												_buildSubscriptionPage(
-													title: 'Get Dating Platinum',
-													buttonText: 'Get Dating Platinum',
-													buttonColor: theme.primaryColor,
-													context: context,
-												),
-											],
-										),
+											),
+											const SizedBox(height: 18),
+											// dots indicator
+											Row(
+												mainAxisAlignment: MainAxisAlignment.center,
+												children: List.generate(3, (index) {
+													return Container(
+														margin: const EdgeInsets.symmetric(horizontal: 4),
+														width: 8,
+														height: 8,
+														decoration: BoxDecoration(
+															color: _currentPage == index ? Colors.pink.shade300 : Colors.white24,
+															shape: BoxShape.circle,
+														),
+													);
+												}),
+											),
+										],
 									),
-									const SizedBox(height: 18),
-									// dots indicator
-									Row(
-										mainAxisAlignment: MainAxisAlignment.center,
-										children: List.generate(3, (index) {
-											return Container(
-												margin: const EdgeInsets.symmetric(horizontal: 4),
-												width: 8,
-												height: 8,
-												decoration: BoxDecoration(
-													color: _currentPage == index ? Colors.pink.shade300 : Colors.white24,
-													shape: BoxShape.circle,
-												),
-											);
-										}),
-									),
-								],
-							),
-						),
-					)
+								),
+							);
+						},
+					),
 				],
 			),
 		);
@@ -422,9 +500,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 class _FeatureCard extends StatelessWidget {
 	final String title;
 	final IconData icon;
-	final VoidCallback onTap;
+	final VoidCallback? onTap;
 
-	const _FeatureCard({Key? key, required this.title, required this.icon, required this.onTap}) : super(key: key);
+	const _FeatureCard({Key? key, required this.title, required this.icon, this.onTap}) : super(key: key);
 
 	@override
 	Widget build(BuildContext context) {
@@ -475,4 +553,72 @@ class _ProgressRingPainter extends CustomPainter {
 
 	@override
 	bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _SubscriptionBadge extends StatelessWidget {
+	final String subscriptionType;
+	final int daysRemaining;
+
+	const _SubscriptionBadge({
+		Key? key,
+		required this.subscriptionType,
+		required this.daysRemaining,
+	}) : super(key: key);
+
+	Color _getBadgeColor() {
+		switch (subscriptionType.toLowerCase()) {
+			case 'plus':
+				return const Color(0xFFFF3F80); // Pink
+			case 'gold':
+				return const Color(0xFFFFB347); // Gold/Yellow
+			case 'platinum':
+				return const Color(0xFF4A4A4A); // Dark
+			default:
+				return const Color(0xFFFF3F80);
+		}
+	}
+
+	@override
+	Widget build(BuildContext context) {
+		final badgeColor = _getBadgeColor();
+		final displayType = subscriptionType.toUpperCase();
+
+		return Container(
+			padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+			decoration: BoxDecoration(
+				color: badgeColor,
+				borderRadius: BorderRadius.circular(20),
+				border: Border.all(
+					color: Colors.black87,
+					width: 2,
+				),
+				boxShadow: [
+					BoxShadow(
+						color: badgeColor.withOpacity(0.5),
+						blurRadius: 8,
+						offset: const Offset(0, 4),
+					),
+				],
+			),
+			child: Row(
+				mainAxisSize: MainAxisSize.min,
+				children: [
+					Icon(
+						Icons.verified,
+						size: 14,
+						color: Colors.white,
+					),
+					const SizedBox(width: 4),
+					Text(
+						'$displayType • $daysRemaining d',
+						style: const TextStyle(
+							color: Colors.white,
+							fontWeight: FontWeight.bold,
+							fontSize: 11,
+						),
+					),
+				],
+			),
+		);
+	}
 }

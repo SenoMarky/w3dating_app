@@ -126,12 +126,55 @@ class _WelcomeCarouselState extends State<WelcomeCarousel> {
   }
 }
 
-class OnboardingPage extends StatelessWidget {
+class OnboardingPage extends StatefulWidget {
   const OnboardingPage({Key? key}) : super(key: key);
 
   @override
+  State<OnboardingPage> createState() => _OnboardingPageState();
+}
+
+class _OnboardingPageState extends State<OnboardingPage> with TickerProviderStateMixin {
+  late AnimationController _rotationController;
+  late AnimationController _heartbeatController;
+  late Animation<double> _heartbeatAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    
+    // Animasi rotasi untuk lingkaran luar (revolusi)
+    _rotationController = AnimationController(
+      duration: const Duration(seconds: 20),
+      vsync: this,
+    )..repeat();
+
+    // Animasi heartbeat untuk hati di tengah
+    _heartbeatController = AnimationController(
+      duration: const Duration(milliseconds: 1200),
+      vsync: this,
+    )..repeat(reverse: true);
+
+    _heartbeatAnimation = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.15), weight: 30),
+      TweenSequenceItem(tween: Tween(begin: 1.15, end: 1.0), weight: 30),
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.08), weight: 20),
+      TweenSequenceItem(tween: Tween(begin: 1.08, end: 1.0), weight: 20),
+    ]).animate(CurvedAnimation(
+      parent: _heartbeatController,
+      curve: Curves.easeInOut,
+    ));
+  }
+
+  @override
+  void dispose() {
+    _rotationController.dispose();
+    _heartbeatController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-  final bg = Theme.of(context).scaffoldBackgroundColor;
+    final bg = Theme.of(context).scaffoldBackgroundColor;
     final pink = const Color(0xFFFE6E9F);
     final lightPink = const Color(0xFFFFC0D6);
     final width = MediaQuery.of(context).size.width;
@@ -153,97 +196,160 @@ class OnboardingPage extends StatelessWidget {
                     SizedBox(
                       width: isSmallW ? 220 : 300,
                       height: isSmallH ? 240 : 360,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Dotted circle
-                          CustomPaint(
-                            size: Size(
-                              isSmallW ? 180 : 260,
-                              isSmallW ? 180 : 260,
-                            ),
-                            painter: DottedCirclePainter(
-                              color: Colors.white30,
-                              gap: 10,
-                              strokeWidth: 3,
-                            ),
-                          ),
-                          // Avatar-1 (atas)
-                          Positioned(
-                            top: isSmallW ? 10 : 18,
-                            child: glowAvatar(
-                              'https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&cs=tinysrgb&w=200',
-                              isSmallW ? 36 : 48,
-                            ),
-                          ),
-                          // Avatar-2 (kiri bawah)
-                          Positioned(
-                            left: isSmallW ? 8 : 24,
-                            bottom: isSmallW ? 32 : 52,
-                            child: glowAvatar(
-                              'https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=200',
-                              isSmallW ? 38 : 52,
-                            ),
-                          ),
-                          // Avatar-3 (kanan bawah)
-                          Positioned(
-                            right: isSmallW ? 8 : 24,
-                            bottom: isSmallW ? 32 : 52,
-                            child: glowAvatar(
-                              'https://images.pexels.com/photos/2379005/pexels-photo-2379005.jpeg?auto=compress&cs=tinysrgb&w=200',
-                              isSmallW ? 38 : 52,
-                            ),
-                          ),
-                          // Lingkaran tengah + icon
-                          Container(
-                            width: isSmallW ? 110 : 170,
-                            height: isSmallW ? 110 : 170,
-                            decoration: BoxDecoration(
-                              color: Colors.white24,
-                              shape: BoxShape.circle,
-                            ),
+                      child: AnimatedBuilder(
+                        animation: _rotationController,
+                        builder: (context, child) {
+                          return Stack(
                             alignment: Alignment.center,
-                            child: Container(
-                              width: isSmallW ? 60 : 120,
-                              height: isSmallW ? 60 : 120,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  colors: [lightPink, pink],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: pink.withOpacity(0.4),
-                                    blurRadius: isSmallW ? 8 : 18,
-                                    offset: Offset(0, isSmallW ? 3 : 8),
-                                  ),
-                                ],
-                              ),
-                              child: Center(
+                            children: [
+                              // Rotating dotted circle and avatars
+                              Transform.rotate(
+                                angle: _rotationController.value * 2 * pi,
                                 child: Stack(
                                   alignment: Alignment.center,
                                   children: [
-                                    Icon(
-                                      Icons.favorite,
-                                      size: isSmallW ? 28 : 60,
-                                      color: Colors.white,
+                                    // Dotted circle
+                                    CustomPaint(
+                                      size: Size(
+                                        isSmallW ? 180 : 260,
+                                        isSmallW ? 180 : 260,
+                                      ),
+                                      painter: DottedCirclePainter(
+                                        color: Colors.white30,
+                                        gap: 10,
+                                        strokeWidth: 3,
+                                      ),
                                     ),
+                                    // Avatar-1 (atas)
                                     Positioned(
-                                      bottom: isSmallW ? 8 : 24,
-                                      child: Icon(
-                                        Icons.lock_outline,
-                                        size: isSmallW ? 14 : 28,
-                                        color: Colors.white70,
+                                      top: isSmallW ? 10 : 18,
+                                      child: Transform.rotate(
+                                        angle: -_rotationController.value * 2 * pi,
+                                        child: glowAvatar(
+                                          'https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&cs=tinysrgb&w=200',
+                                          isSmallW ? 36 : 48,
+                                        ),
+                                      ),
+                                    ),
+                                    // Avatar-2 (kiri bawah)
+                                    Positioned(
+                                      left: isSmallW ? 8 : 24,
+                                      bottom: isSmallW ? 32 : 52,
+                                      child: Transform.rotate(
+                                        angle: -_rotationController.value * 2 * pi,
+                                        child: glowAvatar(
+                                          'https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=200',
+                                          isSmallW ? 38 : 52,
+                                        ),
+                                      ),
+                                    ),
+                                    // Avatar-3 (kanan bawah)
+                                    Positioned(
+                                      right: isSmallW ? 8 : 24,
+                                      bottom: isSmallW ? 32 : 52,
+                                      child: Transform.rotate(
+                                        angle: -_rotationController.value * 2 * pi,
+                                        child: glowAvatar(
+                                          'https://images.pexels.com/photos/2379005/pexels-photo-2379005.jpeg?auto=compress&cs=tinysrgb&w=200',
+                                          isSmallW ? 38 : 52,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
+                              // Center circle with animated heart
+                              AnimatedBuilder(
+                                animation: _heartbeatAnimation,
+                                builder: (context, child) {
+                                  return Container(
+                                    width: isSmallW ? 110 : 170,
+                                    height: isSmallW ? 110 : 170,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.15),
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.pink.withValues(alpha: 0.2),
+                                          blurRadius: 20,
+                                          spreadRadius: 5,
+                                        ),
+                                      ],
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Container(
+                                      width: isSmallW ? 60 : 120,
+                                      height: isSmallW ? 60 : 120,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            lightPink,
+                                            pink,
+                                            const Color(0xFFFF1744),
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: pink.withValues(alpha: 0.6),
+                                            blurRadius: isSmallW ? 12 : 24,
+                                            offset: Offset(0, isSmallW ? 4 : 8),
+                                            spreadRadius: 2,
+                                          ),
+                                          BoxShadow(
+                                            color: const Color(0xFFFF1744).withValues(alpha: 0.3),
+                                            blurRadius: isSmallW ? 20 : 40,
+                                            spreadRadius: 3,
+                                          ),
+                                        ],
+                                      ),
+                                      child: Center(
+                                        child: Transform.scale(
+                                          scale: _heartbeatAnimation.value,
+                                          child: Stack(
+                                            alignment: Alignment.center,
+                                            children: [
+                                              // Outer glow heart
+                                              Icon(
+                                                Icons.favorite,
+                                                size: isSmallW ? 32 : 68,
+                                                color: Colors.white.withValues(alpha: 0.3),
+                                              ),
+                                              // Main heart
+                                              Icon(
+                                                Icons.favorite,
+                                                size: isSmallW ? 28 : 60,
+                                                color: Colors.white,
+                                              ),
+                                              // Lock icon
+                                              Positioned(
+                                                bottom: isSmallW ? 8 : 24,
+                                                child: Container(
+                                                  padding: const EdgeInsets.all(2),
+                                                  decoration: BoxDecoration(
+                                                    color: pink.withValues(alpha: 0.9),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                  child: Icon(
+                                                    Icons.lock,
+                                                    size: isSmallW ? 12 : 24,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                     SizedBox(height: isSmallH ? 24 : 30),

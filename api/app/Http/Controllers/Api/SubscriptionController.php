@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Subscription;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class SubscriptionController extends Controller
 {
@@ -85,7 +88,7 @@ class SubscriptionController extends Controller
             'plan_type' => $request->plan_type,
             'status' => 'active',
             'started_at' => now(),
-            'expires_at' => now()->addMonth(),
+            'expires_at' => Carbon::now()->addMonth(),
             'amount' => $prices[$request->plan_type],
             'currency' => 'USD',
         ]);
@@ -100,11 +103,44 @@ class SubscriptionController extends Controller
     public function getMySubscription(Request $request)
     {
         $user = $request->user();
-        $subscription = $user->subscription;
+        
+        // Check if user has active subscription
+        // Use proper datetime comparison with timezone support
+        $hasActiveSubscription = $user->is_premium && 
+                                 $user->subscription_expires_at && 
+                                 Carbon::now()->lessThan($user->subscription_expires_at);
+        
+        if ($hasActiveSubscription) {
+            $daysRemaining = Carbon::now()->diffInDays($user->subscription_expires_at, false);
+            // Ensure days_remaining is at least 1 if subscription is still active
+            if ($daysRemaining < 1) {
+                $daysRemaining = 1;
+            }
+            
+            // Log untuk debugging
+            Log::info("Subscription check", [
+                'user_id' => $user->id,
+                'is_premium' => $user->is_premium,
+                'subscription_type' => $user->subscription_type,
+                'expires_at' => $user->subscription_expires_at,
+                'days_remaining' => $daysRemaining,
+            ]);
+            
+            return response()->json([
+                'success' => true,
+                'is_premium' => true,
+                'subscription_type' => strtolower($user->subscription_type),
+                'expires_at' => $user->subscription_expires_at,
+                'days_remaining' => $daysRemaining,
+            ]);
+        }
 
         return response()->json([
             'success' => true,
-            'data' => $subscription,
+            'is_premium' => false,
+            'subscription_type' => null,
+            'expires_at' => null,
+            'days_remaining' => 0,
         ]);
     }
 

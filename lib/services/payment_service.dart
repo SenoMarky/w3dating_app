@@ -86,4 +86,14 @@ class PaymentService {
       throw Exception('Failed to delete transaction: $e');
     }
   }
+
+  /// Get user subscription status
+  Future<Map<String, dynamic>> getSubscriptionStatus() async {
+    try {
+      final response = await _dio.get('/subscription/my');
+      return response.data;
+    } catch (e) {
+      throw Exception('Failed to get subscription status: $e');
+    }
+  }
 }
