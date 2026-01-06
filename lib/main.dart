@@ -23,10 +23,12 @@ import 'package:w3dating_app/profile/edit_profile.dart';
 import 'package:w3dating_app/profile/filter.dart';
 import 'package:w3dating_app/profile/setting_page.dart';
 import 'package:w3dating_app/profile/subscription_page.dart';
+import 'package:w3dating_app/payment/payment_screen.dart';
 import 'package:w3dating_app/theme/app_theme.dart';
 import 'package:w3dating_app/providers/profile_provider.dart';
 import 'package:w3dating_app/providers/swipe_provider.dart';
 import 'package:w3dating_app/providers/chat_provider.dart';
+import 'package:w3dating_app/providers/payment_provider.dart';
 import 'package:w3dating_app/services/api_service.dart';
 
 // Custom page route untuk slide dari kanan
@@ -95,6 +97,7 @@ class _W3DatingAppState extends State<W3DatingApp> {
         ChangeNotifierProvider(create: (_) => ProfileProvider()),
         ChangeNotifierProvider(create: (_) => SwipeProvider()),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
+        ChangeNotifierProvider(create: (_) => PaymentProvider()),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -110,6 +113,7 @@ class _W3DatingAppState extends State<W3DatingApp> {
             '/filter': (BuildContext ctx) => const ProfileFilterPage(),
             '/setting': (BuildContext ctx) => const SettingPage(),
             '/subscription': (BuildContext ctx) => const SubscriptionPage(),
+            '/payment': (BuildContext ctx) => const PaymentScreen(),
             '/wishlist_profile': (BuildContext ctx) => const ProfileDetail(),
             '/chat_screen': (BuildContext ctx) => const ChatScreenApi(),
           };

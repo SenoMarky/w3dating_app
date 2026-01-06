@@ -18,6 +18,9 @@ class User extends Authenticatable
         'country_code',
         'is_active',
         'last_active_at',
+        'subscription_type',
+        'subscription_expires_at',
+        'is_premium',
     ];
 
     protected $hidden = [
@@ -27,6 +30,8 @@ class User extends Authenticatable
     protected $casts = [
         'last_active_at' => 'datetime',
         'is_active' => 'boolean',
+        'subscription_expires_at' => 'datetime',
+        'is_premium' => 'boolean',
     ];
 
     public function profile()
@@ -85,5 +90,16 @@ class User extends Authenticatable
         return $this->subscription && 
                $this->subscription->status === 'active' &&
                $this->subscription->expires_at > now();
+    }
+
+    // Check if user has active premium (dari Midtrans payment)
+    public function hasPremium()
+    {
+        return $this->is_premium && $this->subscription_expires_at && $this->subscription_expires_at > now();
+    }
+
+    public function transactions()
+    {
+        return $this->hasMany(Transaction::class);
     }
 }

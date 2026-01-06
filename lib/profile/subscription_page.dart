@@ -100,7 +100,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
                     elevation: 6,
                   ),
-                  onPressed: () {},
+                  onPressed: () {
+                    Navigator.pushNamed(context, '/payment');
+                  },
                   child: Ink(
                     decoration: BoxDecoration(
                       gradient: _getGradientForCurrentPage(),
@@ -222,11 +224,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   String _getPriceForCurrentPage() {
     if (_currentPage == 0) {
-      return '₹450';
+      return 'Rp 99.000';
     } else if (_currentPage == 1) {
-      return '₹650';
+      return 'Rp 199.000';
     } else {
-      return '₹999';
+      return 'Rp 299.000';
     }
   }
 

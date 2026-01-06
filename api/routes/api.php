@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\MatchController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\FilterController;
 use App\Http\Controllers\Api\SubscriptionController;
+use App\Http\Controllers\Api\PaymentController;
 
 // Public routes
 Route::post('/auth/register', [AuthController::class, 'register']);
@@ -58,4 +59,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/subscription/subscribe', [SubscriptionController::class, 'subscribe']);
     Route::get('/subscription/my', [SubscriptionController::class, 'getMySubscription']);
     Route::post('/subscription/cancel', [SubscriptionController::class, 'cancelSubscription']);
+
+    // Payment (Midtrans)
+    Route::post('/payment/create', [PaymentController::class, 'createPayment']);
+    Route::get('/payment/{orderId}', [PaymentController::class, 'getTransactionStatus']);
+    Route::get('/payment-history', [PaymentController::class, 'getTransactionHistory']);
+    Route::post('/payment/{orderId}/cancel', [PaymentController::class, 'cancelTransaction']);
+    Route::delete('/payment/{orderId}', [PaymentController::class, 'deleteTransaction']);
 });
+
+// Public webhook route (must be outside middleware group)
+Route::post('/payment/callback', [PaymentController::class, 'handleCallback']);
